@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Бюджет поездки в Китай</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #1a1d24;
+    --card-hover: #222630;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --border: #2c313d;
+    --accent: #34a853;
+    --blue: #3b82f6;
+    --green: #10b981;
+    --yellow: #f59e0b;
+    --danger: #ef4444;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); padding: 16px; max-width: 520px; margin: 0 auto; padding-bottom: 60px; }
+  
+  .header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .header h1 { font-size: 18px; font-weight: 600; }
+  .currency-switch { display: flex; background: var(--card); border-radius: 10px; padding: 3px; border: 1px solid var(--border); }
+  .currency-btn { background: none; border: none; color: var(--muted); padding: 5px 10px; font-size: 13px; font-weight: 600; border-radius: 7px; cursor: pointer; }
+  .currency-btn.active { background: var(--blue); color: #fff; }
+
+  .summary-card { background: var(--card); border-radius: 16px; padding: 18px; border: 1px solid var(--border); margin-bottom: 16px; }
+  .summary-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+  .summary-item .label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .summary-item .value { font-size: 20px; font-weight: 700; }
+  .summary-item.center { text-align: center; }
+  .summary-item.center .value { font-size: 26px; color: var(--green); }
+  .summary-item.center .value.negative { color: var(--danger); }
+  .summary-item.right { text-align: right; }
+
+  .budget-input-group { margin-top: 12px; }
+  .budget-input-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .input-wrap { position: relative; display: flex; align-items: center; }
+  .input-wrap span { position: absolute; left: 14px; color: var(--muted); font-weight: 600; font-size: 16px; }
+  .input-wrap input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px 12px 34px; color: var(--text); font-size: 18px; font-weight: 600; outline: none; }
+  .input-wrap input:focus { border-color: var(--blue); }
+
+  .bar-container { margin-top: 18px; }
+  .bar-label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .bar { height: 14px; background: var(--bg); border-radius: 8px; overflow: hidden; display: flex; }
+  .bar-segment { height: 100%; transition: width 0.2s ease; }
+
+  .category { background: var(--card); border-radius: 16px; border: 1px solid var(--border); margin-bottom: 12px; overflow: hidden; }
+  .cat-header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; }
+  .cat-title { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .cat-meta { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .cat-pct { color: var(--muted); font-size: 13px; }
+  .cat-body { padding: 0 16px 16px 16px; border-top: 1px solid var(--border); }
+  .cat-body.hidden { display: none; }
+
+  .field { margin-top: 14px; }
+  .field-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
+  .field-label { font-size: 13px; color: var(--text); flex: 1; }
+  .field-num { width: 84px; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; color: var(--text); font-size: 14px; font-weight: 600; text-align: right; outline: none; }
+  input[type="range"] { width: 100%; accent-color: var(--blue); height: 6px; border-radius: 4px; background: var(--bg); outline: none; }
+
+  .actions { display: flex; gap: 10px; margin-top: 18px; }
+  .btn { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .footer-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 16px; }
+
+  .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); align-items: center; justify-content: center; padding: 16px; z-index: 100; }
+  .modal.open { display: flex; }
+  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px; width: 100%; max-width: 360px; }
+  .modal-box h3 { margin-bottom: 14px; font-size: 17px; }
+  .modal-box input, .modal-box select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; color: var(--text); font-size: 15px; margin-bottom: 12px; outline: none; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🇨🇳 Бюджет в Китай</h1>
+  <div class="currency-switch">
+    <button class="currency-btn active" data-cur="USD">$</button>
+    <button class="currency-btn" data-cur="EUR">€</button>
+    <button class="currency-btn" data-cur="SEK">kr</button>
+  </div>
+</div>
+
+<div class="summary-card">
+  <div class="summary-top">
+    <div class="summary-item">
+      <div class="label">Расходы</div>
+      <div class="value" id="totalExpenses">$0</div>
+    </div>
+    <div class="summary-item center">
+      <div class="label">Остаток</div>
+      <div class="value" id="remaining">$0</div>
+    </div>
+    <div class="summary-item right">
+      <div class="label">Доля</div>
+      <div class="value" id="remainingPct">0%</div>
+    </div>
+  </div>
+
+  <div class="budget-input-group">
+    <label for="budgetInput">Ваш общий бюджет на поездку</label>
+    <div class="input-wrap">
+      <span id="curSymbol">$</span>
+      <input type="number" id="budgetInput" step="50" value="3500">
+    </div>
+  </div>
+
+  <div class="bar-container">
+    <div class="bar-label">Структура расходов</div>
+    <div class="bar" id="progressBar"></div>
+  </div>
+</div>
+
+<div id="categoriesContainer"></div>
+
+<div class="actions">
+  <button class="btn btn-primary" id="openAddModal">+ Добавить расход</button>
+  <button class="btn" id="resetBtn">Сбросить</button>
+</div>
+
+<div class="footer-note">Все изменения автоматически сохраняются на телефоне</div>
+
+<div class="modal" id="addModal">
+  <div class="modal-box">
+    <h3>Новый расход</h3>
+    <select id="newCat">
+      <option value="flights">Международный перелёт</option>
+      <option value="stay_transport">Отель и транспорт</option>
+      <option value="food_activities" selected>Еда, билеты и развлечения</option>
+    </select>
+    <input type="text" id="newLabel" placeholder="Название (например, Шопинг)">
+    <input type="number" id="newValue" placeholder="Сумма в USD ($)" value="100">
+    <div class="actions" style="margin-top:4px;">
+      <button class="btn" id="cancelModal">Отмена</button>
+      <button class="btn btn-primary" id="saveModal">Добавить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const RATES = { USD: { symbol: '$', rate: 1 }, EUR: { symbol: '€', rate: 0.92 }, SEK: { symbol: 'kr ', rate: 10.6 } };
+
+const DEFAULT_DATA = {
+  budget: 3500,
+  currency: 'USD',
+  categories: [
+    {
+      key: 'flights', label: 'Перелёт (туда-обратно)', color: '#3b82f6', open: true,
+      fields: [{ key: 'airfare', label: 'Авиабилеты на двоих', value: 1400, min: 0, max: 3000, step: 50 }]
+    },
+    {
+      key: 'stay_transport', label: 'Отель и транспорт', color: '#10b981', open: true,
+      fields: [
+        { key: 'hotel', label: 'Отель 4★ в центре (6 ночей)', value: 720, min: 0, max: 2500, step: 20 },
+        { key: 'local_transport', label: 'Такси DiDi и метро', value: 120, min: 0, max: 600, step: 10 },
+        { key: 'bullet_train', label: 'Скоростной поезд (Пекин–Шанхай)', value: 180, min: 0, max: 800, step: 20 }
+      ]
+    },
+    {
+      key: 'food_activities', label: 'Еда и развлечения', color: '#f59e0b', open: true,
+      fields: [
+        { key: 'food', label: 'Кафе, рестораны, кофе (7 дней)', value: 450, min: 0, max: 1500, step: 25 },
+        { key: 'attractions', label: 'Билеты (Диснейленд, Стена, музеи)', value: 300, min: 0, max: 1200, step: 25 },
+        { key: 'connectivity', label: 'eSIM, сувениры, мелочи', value: 100, min: 0, max: 800, step: 10 }
+      ]
+    }
+  ]
+};
+
+let state = JSON.parse(localStorage.getItem('china_budget_v1')) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+
+function save() { localStorage.setItem('china_budget_v1', JSON.stringify(state)); }
+
+function fmt(usdVal) {
+  const c = RATES[state.currency];
+  const converted = Math.round(usdVal * c.rate);
+  return (converted < 0 ? '-' : '') + c.symbol + Math.abs(converted).toLocaleString('ru-RU');
+}
+
+function renderSummary() {
+  const total = state.categories.reduce((sum, cat) => sum + cat.fields.reduce((s, f) => s + Number(f.value), 0), 0);
+  const rem = state.budget - total;
+  const pct = state.budget > 0 ? Math.round((rem / state.budget) * 100) : 0;
+
+  document.getElementById('totalExpenses').textContent = fmt(total);
+  const remEl = document.getElementById('remaining');
+  remEl.textContent = fmt(rem);
+  remEl.classList.toggle('negative', rem < 0);
+  document.getElementById('remainingPct').textContent = pct + '%';
+
+  const cur = RATES[state.currency];
+  document.getElementById('curSymbol').textContent = cur.symbol.trim();
+  document.getElementById('budgetInput').value = Math.round(state.budget * cur.rate);
+
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  const denom = Math.max(total, 1);
+  state.categories.forEach(cat => {
+    const catSum = cat.fields.reduce((s, f) => s + Number(f.value), 0);
+    if (catSum > 0) {
+      const seg = document.createElement('div');
+      seg.className = 'bar-segment';
+      seg.style.width = ((catSum / denom) * 100) + '%';
+      seg.style.background = cat.color;
+      bar.appendChild(seg);
+    }
+  });
+
+  state.categories.forEach(cat => {
+    const catSum = cat.fields.reduce((s, f) => s + Number(f.value), 0);
+    const catPct = total > 0 ? Math.round((catSum / total) * 100) : 0;
+    const sumEl = document.getElementById('cat-sum-' + cat.key);
+    const pctEl = document.getElementById('cat-pct-' + cat.key);
+    if (sumEl) sumEl.textContent = fmt(catSum);
+    if (pctEl) pctEl.textContent = catPct + '%';
+  });
+}
+
+function renderCategories() {
+  const container = document.getElementById('categoriesContainer');
+  container.innerHTML = '';
+  const cur = RATES[state.currency];
+
+  state.categories.forEach((cat, ci) => {
+    const div = document.createElement('div');
+    div.className = 'category';
+
+    const header = document.createElement('div');
+    header.className = 'cat-header';
+    header.innerHTML = `
+      <div class="cat-title"><span class="dot" style="background:${cat.color}"></span>${cat.label}</div>
+      <div class="cat-meta"><span class="cat-pct" id="cat-pct-${cat.key}">0%</span><strong id="cat-sum-${cat.key}">$0</strong></div>
+    `;
+    header.onclick = () => { cat.open = !cat.open; save(); renderCategories(); };
+    div.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'cat-body' + (cat.open ? '' : ' hidden');
+
+    cat.fields.forEach((f, fi) => {
+      const fieldDiv = document.createElement('div');
+      fieldDiv.className = 'field';
+      const displayVal = Math.round(f.value * cur.rate);
+      fieldDiv.innerHTML = `
+        <div class="field-top">
+          <div class="field-label">${f.label}</div>
+          <input type="number" class="field-num" value="${displayVal}">
+        </div>
+        <input type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${f.value}">
+      `;
+      const numInput = fieldDiv.querySelector('.field-num');
+      const rangeInput = fieldDiv.querySelector('input[type="range"]');
+
+      rangeInput.oninput = (e) => {
+        f.value = Number(e.target.value);
+        numInput.value = Math.round(f.value * cur.rate);
+        save(); renderSummary();
+      };
+      numInput.oninput = (e) => {
+        const usd = Number(e.target.value) / cur.rate;
+        f.value = isNaN(usd) ? 0 : Math.max(0, usd);
+        rangeInput.value = Math.min(f.max, f.value);
+        save(); renderSummary();
+      };
+      body.appendChild(fieldDiv);
+    });
+
+    div.appendChild(body);
+    container.appendChild(div);
+  });
+  renderSummary();
+}
+
+document.getElementById('budgetInput').oninput = (e) => {
+  const cur = RATES[state.currency];
+  state.budget = Math.max(0, Number(e.target.value) / cur.rate);
+  save(); renderSummary();
+};
+
+document.querySelectorAll('.currency-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.currency-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    state.currency = btn.dataset.cur;
+    save(); renderCategories();
+  };
+});
+
+document.getElementById('resetBtn').onclick = () => {
+  state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  save();
+  document.querySelectorAll('.currency-btn').forEach(b => b.classList.toggle('active', b.dataset.cur === 'USD'));
+  renderCategories();
+};
+
+const modal = document.getElementById('addModal');
+document.getElementById('openAddModal').onclick = () => modal.classList.add('open');
+document.getElementById('cancelModal').onclick = () => modal.classList.remove('open');
+document.getElementById('saveModal').onclick = () => {
+  const catKey = document.getElementById('newCat').value;
+  const label = document.getElementById('newLabel').value.trim();
+  const val = Math.max(0, Number(document.getElementById('newValue').value) || 0);
+  if (!label) return;
+  const cat = state.categories.find(c => c.key === catKey);
+  cat.fields.push({ key: 'custom_' + Date.now(), label, value: val, min: 0, max: Math.max(1000, val * 3), step: 10 });
+  cat.open = true;
+  document.getElementById('newLabel').value = '';
+  modal.classList.remove('open');
+  save(); renderCategories();
+};
+
+document.querySelectorAll('.currency-btn').forEach(b => b.classList.toggle('active', b.dataset.cur === state.currency));
+renderCategories();
+</script>
+</body>
+</html>
